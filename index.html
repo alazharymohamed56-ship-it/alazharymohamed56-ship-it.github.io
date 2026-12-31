@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Log Builder</title>
+<meta name="claude:search" content="A coiled tubing job log builder. Pick operation steps, drag them into order, add time, depth, pressure and volume readings, and export the report as a Word file.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f2;--card:#fff;--ink:#14232b;--mute:#566a74;--line:#c9d3d8;--acc:#0b6e75;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10191e;--card:#19252c;--ink:#e6eef1;--mute:#9db0b9;--line:#33454e;--acc:#57c2c4;--on:#06262a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10191e;--card:#19252c;--ink:#e6eef1;--mute:#9db0b9;--line:#33454e;--acc:#57c2c4;--on:#06262a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}.choice,.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}.choice{cursor:pointer;display:flex;flex-direction:column;gap:5px}.choice b{font-size:18px;color:var(--acc)}.choice span{color:var(--mute);font-size:13px}.card h2{margin:0 0 10px}.entry{border:1px solid var(--line);padding:9px;border-radius:8px;margin:8px 0}.entry .grid{margin-bottom:6px}.entry button{padding:5px 9px}.entry small{color:var(--mute)}.voice-wrap{display:flex;gap:4px;align-items:center}.voice-wrap input{flex:1;min-width:0}.mic{flex:none;padding:7px 10px;background:#eef6f6;border-color:#8aaeb0;color:#075b60}.mic.listening{background:#b42318;color:#fff;border-color:#b42318}#doc .docx-wrapper{padding-left:0!important}#doc section,#doc article{color:#000!important}#doc table{margin-left:0!important}#doc td,#doc th,#doc p,#doc span{color:#000!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}
+h1{font-size:21px;margin:4px 0}h2{font-size:16px;margin:20px 0 8px}
+p{margin:0;color:var(--mute)}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input{width:100%}
+button{cursor:pointer}
+.go{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+summary{cursor:pointer;color:var(--acc);font-weight:600;padding:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+label{font-size:12px;color:var(--mute);display:block}
+#lib{display:flex;flex-direction:column;gap:5px}#lib button{text-align:left}
+.step{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:6px;padding:6px}
+.step.drag{border:2px solid var(--acc);opacity:.85}
+.row{display:flex;gap:6px;margin-bottom:5px;align-items:center}.top{margin:0}
+.grip{touch-action:none;cursor:grab;user-select:none;flex:none;width:44px;height:40px;font-size:20px}
+.num{width:24px;flex:none;text-align:center;font-weight:600}
+#msg{margin-top:8px}
+#pv{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#pv[hidden]{display:none}#pv .row{margin:0;padding:8px}
+#doc{flex:1;overflow:auto;direction:ltr;background:#888}#doc .docx-wrapper{padding:8px;align-items:flex-start}
+.day button{flex:none;font-size:13px}.day input{flex:1}
+.calc{font-size:13px;color:var(--acc);font-weight:600;direction:ltr}
+.x{flex:none;border:0;background:none;color:var(--mute);width:34px;padding:6px 0}
+#ptime{font-weight:600;color:var(--ink)}
+#lib b{display:inline-block;min-width:24px;margin-right:8px;padding:0 5px;border-radius:12px;text-align:center}
+#lib .used{border-color:var(--acc)}#lib .used b{background:var(--acc);color:var(--on)}
+#bgArt{position:fixed;left:0;right:0;bottom:0;height:34vh;z-index:-1;pointer-events:none;color:var(--acc);opacity:.14}
+#bgArt svg{width:100%;height:100%;display:block}
+#topBanner{text-align:center;padding:10px 8px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+#topBanner p{margin:0}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+#checklistPanel{max-width:100%;overflow-x:hidden;box-sizing:border-box}
+#checklistPanel .cl-doc{width:100%;max-width:100%;background:#6b6b6b;padding:6px;border-radius:6px;box-sizing:border-box}
+#checklistPanel .cl-page{position:relative;width:100%;max-width:794px;margin:0 auto 10px;background:#fff;container-type:inline-size;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#checklistPanel .cl-page>img{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#checklistPanel .cl-hot{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#checklistPanel .cl-ink{color:#2563eb;opacity:.8;font-family:"Caveat","Segoe Script","Comic Sans MS",cursive;font-size:2.4cqw;line-height:1;pointer-events:none}
+#checklistPanel .cl-ink.cl-x{color:#c0392b}
+#checklistPanel .cl-fin{position:absolute;color:#2563eb;font-family:"Times New Roman",Times,serif;font-size:1.9cqw;background:transparent;border:0;border-bottom:1px dashed #2563eb;padding:0 2px;box-sizing:border-box;min-width:0}
+#checklistPanel textarea.cl-fin{border:1px dashed #2563eb;background:rgba(255,255,255,.35);resize:none}
+#checklistPanel .cl-sel{padding:6px 10px;font-size:15px;border-radius:8px;min-width:240px;max-width:100%;margin:0 8px 8px 0}
+#checklistPanel .cl-sig{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#checklistPanel #clSigBox{background:#fff;color:#000;border-radius:8px;padding:8px;margin-bottom:10px}
+#checklistPanel #clSigCv{width:100%;max-width:600px;border:1px dashed #999;background:#fff;display:block;margin-top:6px}
+#checklistPanel .cl-sigrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#checklistPanel .cl-sigin{padding:4px 8px;font-size:15px;min-width:180px}
+#checklistPanel .cl-signers{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#checklistPanel .cl-chip{background:#eef2ff;color:#000;border-radius:14px;padding:4px 8px}
+#checklistPanel #clSigBox canvas{width:100%;max-width:600px;border:1px dashed #999;background:#fff;display:block;margin:6px 0;touch-action:none}
+#checklistPanel .cl-sigslot{margin-bottom:10px}
+</style>
+</head>
+<body>
+<header id="topBanner"><p dir="rtl" lang="ar" style="font-size:20px;color:var(--ink)">بسم الله الرحمن الرحيم</p><p dir="rtl" lang="ar" style="font-size:16px;font-weight:600;color:var(--acc)">م. محمد الأزهري</p></header>
+<div id="bgArt" aria-hidden="true"><svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMax meet" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<line x1="0" y1="232" x2="800" y2="232"/>
+<rect x="20" y="170" width="170" height="40"/>
+<circle cx="110" cy="130" r="48"/>
+<circle cx="110" cy="130" r="36" stroke-dasharray="6 6"/>
+<circle cx="110" cy="130" r="26"/>
+<circle cx="110" cy="130" r="8"/>
+<circle cx="50" cy="222" r="10"/><circle cx="160" cy="222" r="10"/>
+<path d="M158 120 C240 110 300 95 355 90"/>
+<path d="M340 232 V40 H420 V232"/>
+<path d="M330 40 H430"/>
+<rect x="355" y="70" width="50" height="40"/>
+<line x1="380" y1="110" x2="380" y2="200"/>
+<rect x="362" y="200" width="36" height="32"/>
+<rect x="455" y="150" width="120" height="62"/>
+<path d="M575 170 H625 L655 198 V212 H575 Z"/>
+<circle cx="485" cy="222" r="10"/><circle cx="630" cy="222" r="10"/>
+<rect x="680" y="160" width="100" height="52"/>
+<circle cx="720" cy="186" r="12"/>
+<circle cx="700" cy="222" r="10"/><circle cx="760" cy="222" r="10"/>
+</svg></div>
+<main>
+<div class="row" style="justify-content:flex-end;align-items:center"><label for="voiceLanguage">Voice language</label><select id="voiceLanguage"><option value="en-US">English</option><option value="ar-EG">العربية</option></select></div>
+<section id="homePanel"><div style="text-align:center;margin:0 0 8px"><button id="chooseFolder">📁 Choose save folder</button><p id="folderMsg" role="status" style="margin:4px 0"></p></div><p dir="rtl" lang="ar" style="text-align:center;font-size:22px;margin:4px 0 12px">بسم الله الرحمن الرحيم</p><p style="text-align:center;margin:0">Made by</p><p style="text-align:center;font-weight:800;font-size:22px;margin:0 0 12px">Eng. Mohamed Azhary</p>
+<h1>JOB BUILDER</h1><p>Coiled Tubing & Well Intervention</p>
+<div class="choice" onclick="openPanel('report')"><i style="font-style:normal;font-size:40px;display:block">📋</i><b>JOB REPORT</b><span>Build operation sequence and job parameters</span></div>
+<div class="choice" onclick="openPanel('loadout')"><i style="font-style:normal;font-size:40px;display:block">🚚</i><b>LOAD-OUT SHEET</b><span>Equipment, personnel and chemicals</span></div>
+<div class="choice" onclick="openPanel('prejob')"><i style="font-style:normal;font-size:40px;display:block">🦺</i><b>PRE-JOB SAFETY MEETING</b><span>Auto-fill date and Saknafta attendance from the Job Report and Load-Out Sheet</span></div>
+<div class="choice" onclick="openPanel('csat')"><i style="font-style:normal;font-size:40px;display:block">⭐</i><b>CUSTOMER SATISFACTION</b><span>Job details auto-filled for the customer evaluation form</span></div>
+ <div class="choice" onclick="openPanel('ticket');ticketView('root')"><i style="font-style:normal;font-size:40px;display:block">🎫</i><b>TICKET</b><span>Service tickets</span></div><div class="choice" onclick="openPanel('checklist')"><i style="font-style:normal;font-size:40px;display:block">✅</i><b>CHECKLIST</b><span>Pre-job and run-in-hole checklists (QHSEF 588, 590, 591)</span></div>
+<div class="choice" onclick="openPanel('dart')"><i style="font-style:normal;font-size:40px;display:block">📈</i><b>REAL TIME DATA</b><span>N2 Lifting data to DART chart report</span></div>
+</section>
+<section id="reportPanel" hidden>
+<div class="row"><button onclick="openPanel('home')">← Home</button><h1>Job Report</h1></div>
+<p>Tap the steps in order: each one gets its number. Drag ≡ with your finger to reorder.</p>
+<details><summary>Job details</summary><div class="grid" id="head"></div><h2>Signatures</h2><div class="grid" id="signatureFields"></div></details>
+<details open><summary>Ready steps</summary><div id="lib"></div></details>
+<div class="row" style="margin-top:8px"><input id="new" placeholder="New step"><button id="add">Add</button></div>
+<h2>Job sequence</h2>
+<div id="seq"></div>
+<p id="ptime"></p>
+<p id="total"></p>
+<div class="row" style="margin-top:12px"><button class="go" id="view">Download Word</button><button id="clear">New job</button></div>
+<p id="msg" role="status"></p>
+</section>
+<section id="loadoutPanel" hidden>
+<div class="row"><button onclick="openPanel('home')">← Home</button><h1>Load-Out Sheet</h1></div>
+<p>Dates are copied from Job Details automatically. Change any row date to keep a manual date.</p>
+<div class="card"><h2>Job details</h2><div id="loHead" class="grid"></div></div>
+<div class="card"><h2>Equipment</h2><div id="equipmentRows"></div><button class="go" id="addEquipment">+ Add equipment</button></div>
+<div class="card"><h2>Additional Items</h2><div id="additionalRows"></div><button id="addAdditional">+ Add item</button></div>
+<div class="card"><h2>Personal</h2><div id="personRows"></div><button class="go" id="addPerson">+ Add person</button></div>
+<div class="card"><h2>Chemicals & Acids</h2><div id="chemicalRows"></div><button id="addChemical">+ Add chemical</button></div>
+<div class="row"><button id="downloadLoadout">Download Word</button></div>
+<p id="loadoutMsg" role="status"></p>
+</section>
+<section id="prejobPanel" hidden>
+<div class="row"><button onclick="openPanel('home')">← Home</button><h1>Pre-Job Safety Meeting</h1></div>
+<div class="card"><h2>Meeting details</h2>
+<p>The date comes from the Job Report step “Start R/U”, or you can enter it yourself. Location is the Job Report client name unless you change it. Client name is taken from Job Report → Client Name.</p>
+<div class="grid"><label>Meeting date<select id="prejobDateMode"><option value="ru">Same as “Start R/U” date</option><option value="manual">Enter it myself</option></select></label><label>Date<input type="date" id="prejobDate"></label><label>Operation / Topics<input id="prejobTopic"></label><label>Location<input id="prejobLocation"></label><label>From Customer<input id="prejobCustomer" placeholder="Enter customer representative name"></label><label>Job Supervisor<input id="prejobSupervisor" placeholder="Enter supervisor name"></label></div>
+<h2>From Saknafta — Load-Out Sheet personnel</h2><div id="prejobPeople"></div>
+</div>
+<div class="row"><button id="downloadPrejob">Download Pre-Job Safety Meeting</button></div><p id="prejobMsg" role="status"></p>
+</section>
+<section id="csatPanel" hidden>
+<div class="row"><button onclick="openPanel('home')">← Home</button><h1>Customer Satisfaction</h1></div>
+<div class="card"><h2>Form details</h2><div id="csatFields" class="grid"></div></div>
+<div class="row"><button id="downloadCsat">Download Word</button></div><p id="csatMsg" role="status"></p>
+</section>
+</main>
+<section id="checklistPanel" hidden>
+<div class="row"><button onclick="openPanel('home')">← Home</button><h1>Checklist</h1></div>
+<div class="row" id="clTabs"></div>
+<div id="clBody"></div>
+</section>
+<section id="ticketPanel" hidden>
+<div class="row"><button id="ticketBack">← Back</button><h1 id="ticketTitle">Ticket</h1></div>
+<div data-ticket="root"><div class="choice" onclick="ticketView('petro')"><i style="font-style:normal;font-size:40px;display:block">📁</i><b>PETRO NEFERTITI</b><span>CT, Pump, N2, Personnel</span></div><div class="choice" onclick="ticketView('gpc')"><i style="font-style:normal;font-size:40px;display:block">📁</i><b>GPC</b><span>CT, N2, Pumping, Chemical</span></div><div class="choice" onclick="ticketView('wasco')"><i style="font-style:normal;font-size:40px;display:block">📁</i><b>WASCO</b><span>CT, N2, Pump, Material</span></div><div class="choice" onclick="ticketView('kpc')"><i style="font-style:normal;font-size:40px;display:block">📁</i><b>KPC</b><span>N2, CT</span></div><div class="choice" onclick="ticketView('norpetco')"><i style="font-style:normal;font-size:40px;display:block">📁</i><b>NORPETCO</b><span>CT, Pump, Chemicals</span></div></div>
+<div data-ticket="wasco" hidden><div class="row"><button class="go" id="tkAllDl">Download full Excel</button></div><p id="tkAllMsg" role="status"></p><div class="choice" onclick="ticketView('CT')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>CT</b><span>Coiled Tubing service ticket</span></div><div class="choice" onclick="ticketView('N2')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>N2</b><span>Nitrogen service ticket</span></div><div class="choice" onclick="ticketView('Pump')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>Pump</b><span>Pump service ticket</span></div><div class="choice" onclick="ticketView('Material')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>Material</b><span>Chemicals and material ticket</span></div></div>
+<div data-ticket="kpc" hidden><div class="row"><button class="go" id="tkKpcDl">Download full Excel</button></div><p id="tkKpcMsg" role="status"></p><div class="choice" onclick="ticketView('KPC-CT')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>CT</b><span>KPC Coiled Tubing ticket</span></div><div class="choice" onclick="ticketView('KPC-N2')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>N2</b><span>KPC Nitrogen ticket</span></div></div>
+<div data-ticket="KPC-CT" hidden><div id="tkKPC-CT"></div></div>
+<div data-ticket="KPC-N2" hidden><div id="tkKPC-N2"></div></div>
+<div data-ticket="norpetco" hidden><div class="row"><button class="go" id="tkNpcDl">Download full Excel</button></div><p id="tkNpcMsg" role="status"></p><div class="choice" onclick="ticketView('NORPETCO-CT')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>CT</b><span>Coiled Tubing ticket</span></div><div class="choice" onclick="ticketView('NORPETCO-Pump')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>Pump</b><span>Liquid pump ticket</span></div><div class="choice" onclick="ticketView('NORPETCO-Chemicals')"><i style="font-style:normal;font-size:40px;display:block">📄</i><b>Chemicals</b><span>Fluid mixing ticket</span></div></div>
+<div data-ticket="NORPETCO-CT" hidden><div id="tkNORPETCO-CT"></div></div>
+<div data-ticket="NORPETCO-Pump" hidden><div id="tkNORPETCO-Pump"></div></div>
+<div data-ticket="NORPETCO-Chemicals" hidden><div id="tkNORPETCO-Chemicals"></div></div>
+<div data-ticket="petro" hidden><div class="row"><button class="go" id="tkPetDl">Download full Excel</button></div><p id="tkPetMsg" role="status"></p><div class="choice" onclick="ticketView('PETRO-CT')"><b>CT</b></div><div class="choice" onclick="ticketView('PETRO-Pump')"><b>Pump</b></div><div class="choice" onclick="ticketView('PETRO-N2')"><b>N2</b></div><div class="choice" onclick="ticketView('PETRO-Personnel')"><b>Personnel</b></div></div>
+<div data-ticket="PETRO-CT" hidden><div id="tkPETRO-CT"></div></div>
+<div data-ticket="PETRO-Pump" hidden><div id="tkPETRO-Pump"></div></div>
+<div data-ticket="PETRO-N2" hidden><div id="tkPETRO-N2"></div></div>
+<div data-ticket="PETRO-Personnel" hidden><div id="tkPETRO-Personnel"></div></div>
+<div data-ticket="gpc" hidden><div class="row"><button class="go" id="tkGpcDl">Download full Excel</button></div><p id="tkGpcMsg" role="status"></p><div class="choice" onclick="ticketView('GPC-CT')"><b>CT</b></div><div class="choice" onclick="ticketView('GPC-N2')"><b>N2</b></div><div class="choice" onclick="ticketView('GPC-Pumping')"><b>Pumping</b></div><div class="choice" onclick="ticketView('GPC-Chemical')"><b>Chemical</b></div></div>
+<div data-ticket="GPC-CT" hidden><div id="tkGPC-CT"></div></div>
+<div data-ticket="GPC-N2" hidden><div id="tkGPC-N2"></div></div>
+<div data-ticket="GPC-Pumping" hidden><div id="tkGPC-Pumping"></div></div>
+<div data-ticket="GPC-Chemical" hidden><div id="tkGPC-Chemical"></div></div>
+<div data-ticket="CT" hidden><div id="tkCT"></div></div>
+<div data-ticket="N2" hidden><div id="tkN2"></div></div>
+<div data-ticket="Pump" hidden><div id="tkPump"></div></div>
+<div data-ticket="Material" hidden><div id="tkMaterial"></div></div>
+</section>
+<script>
+function ticketAll(btn,msg,kind,name){
+ $(btn).onclick=async()=>{try{await dl.save({filename:`${name}-tickets-${(tkH("Well #")||"well").replace(/[^\w-]/g,"_")}.xlsx`,data:await ticketXlsx(kind)});$(msg).textContent="File ready."}catch(e){$(msg).textContent="Couldn’t create the file."}};
+}
+const TK_FOLDERS={wasco:["WASCO","tkAllDl","tkAllMsg","ALL"],kpc:["KPC","tkKpcDl","tkKpcMsg","ALL-KPC"],norpetco:["NORPETCO","tkNpcDl","tkNpcMsg","ALL-NORPETCO"],petro:["PETRO NEFERTITI","tkPetDl","tkPetMsg","ALL-PETRO"],gpc:["GPC","tkGpcDl","tkGpcMsg","ALL-GPC"]};
+function ticketView(v){
+ const folder=TK_FOLDERS[v];
+ if($("tkinl"))$("tkinl").hidden=true;
+ if(folder)ticketAll(folder[1],folder[2],folder[3],folder[0]);
+ for(const e of document.querySelectorAll("[data-ticket]"))e.hidden=e.dataset.ticket!==v;
+ const sheet=v!=="root"&&!folder,parent=!sheet?"root":v.includes("-")?v.split("-")[0].toLowerCase():"wasco";
+ $("ticketTitle").textContent=v==="root"?"Ticket":folder?folder[0]:TK_FOLDERS[parent][0]+" · "+v.split("-").pop();
+ if(sheet)drawTicket(v);
+ $("ticketBack").onclick=()=>v==="root"?openPanel("home"):ticketView(parent);
+}
+</script>
+<script>
+const TK_TPL="UEsDBBQABgAIAAAAIQCeB+2auwEAAC4JAAATAAgCW0NvbnRlbnRfVHlwZXNdLnhtbCCiBAIooAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
